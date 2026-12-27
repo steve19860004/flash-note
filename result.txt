@@ -1,0 +1,38 @@
+Android 16
+OK   沒開無障礙時有引導
+OK   「閃」按鈕有出現
+== 1. 聊天畫面，讀文字
+OK   面板跳出來，抓到 3 個
+OK   地址正確
+OK   電話正確
+OK   時間是下午兩點
+OK   沒把 14:15 發送時間當重點
+   行事曆畫面：    topResumedActivity=ActivityRecord{200726040 u0 com.google.android.gms/.auth.uiflows.addaccount.PreAddAccountActivity t10}
+   存檔內容：[{"id":1798385762839,"title":"","src":"一鍵閃記","text":"王先生（示範）\n\n師傅你好，客廳冷氣不冷，可以來看看嗎？\n\n下午 2:15\n\n已讀\n下午 2:18\n\n可以，請給我地址和電話\n\n台中市西屯區文心路三段100號5樓\n\n下午 2:20\n\n0912-345-678 王先生\n\n下午 2:20\n\n週三下午兩點方便嗎？\n\n下午 2:21","done":false,"items":[{"k":"TIME","t":"","at":"2026-12-30T14:00","day":false,"n":""},{"k":"PLACE","t":"台中市西屯區文心路三段100號5樓","at":"","day":false,"n":""},{"k":"PHONE","t":"0912-345-678","at":"","day":false,
+OK   記得來自哪個 App
+OK   有存進去
+== 2. 圖片畫面，截圖辨識
+OK   圖片裡的取件碼
+OK   圖片裡的地址（允許錯一個字）
+OK   沒把手機時鐘當重點
+OK   圖片裡的電話
+OK   圖片裡的期限
+OK   取件碼釘在通知列
+== 3. 選取文字、分享、下拉磁貼
+OK   選取文字抓到地址
+OK   一段時間有提醒
+OK   有整段文字的任意門
+OK   下拉磁貼也能抓
+OK   清單看得到紀錄
+== 4. 隱私與穩定
+OK   沒有網路權限
+OK   沒有當掉
+黑盒子：
+黑盒子開始記錄
+App 啟動
+無障礙已打開
+被強制停止｜系統說明：[FORCE STOP] stop tw.local.flashnote due to from pid 4783
+App 啟動
+無障礙被關掉了（App 沒在執行的時候發生，最晚在這個時間之前）
+無障礙已打開
+結果：22 過、0 沒過
