@@ -20,31 +20,31 @@ jobs:
         with: { gradle-version: "8.11.1" }
       - name: Accept SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-      - name: 準備簽章
-        id: sign
+      - name: 解開簽章
         env:
-          KS_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          BUNDLE: ${{ secrets.SIGNING_BUNDLE }}
         run: |
-          if [ -z "$KS_B64" ]; then
-            echo "::warning::還沒設定簽章 Secret，這版用測試簽章，下次更新要先移除舊版。"
-            echo "note=這版是測試簽章，之後換成正式簽章時要先移除再安裝。" >> "$GITHUB_OUTPUT"
-          else
-            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "SIGNING_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-            echo "note=固定簽章，可以直接覆蓋更新。" >> "$GITHUB_OUTPUT"
-          fi
+          # SIGNING_BUNDLE = 別名:密碼:簽章檔的 base64（由 tools/make-key.ps1 產生）。沒有就停下來，不再發測試簽章的版本
+          if [ -z "$BUNDLE" ]; then echo "::error::還沒設定 SIGNING_BUNDLE，先不發佈。"; exit 1; fi
+          BUNDLE=$(printf %s "$BUNDLE" | tr -d ' \r\n')
+          REST=${BUNDLE#*:}; S_PASS=${REST%%:*}; echo "::add-mask::$S_PASS"
+          KS="$RUNNER_TEMP/release.keystore"; printf %s "${REST#*:}" | base64 -d > "$KS"
+          # Windows 做出來的簽章檔不一定有寫別名，直接從檔案裡讀
+          K_ALIAS=$(keytool -list -v -storetype PKCS12 -keystore "$KS" -storepass "$S_PASS" | sed -n 's/^Alias name: //p' | head -1)
+          [ -n "$K_ALIAS" ] || { echo "::error::簽章內容不完整，請重新貼一次 SIGNING_BUNDLE"; exit 1; }
+          { echo "SIGNING_KEYSTORE_FILE=$KS"; echo "SIGNING_STORE_PASSWORD=$S_PASS"; echo "SIGNING_KEY_ALIAS=$K_ALIAS"; echo "SIGNING_KEY_PASSWORD=$S_PASS"; } >> "$GITHUB_ENV"
       - name: 測試規則並編譯
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           gradle :app:parserCheck :app:assembleRelease --stacktrace
           mkdir -p out && cp app/build/outputs/apk/release/app-release.apk out/FlashNote.apk
+      - name: 確認真的是正式簽章
+        run: |
+          A=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$A" verify --print-certs out/FlashNote.apk | tee certs.txt; grep -q "CN=Flash Note" certs.txt
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: 一鍵閃記 第 ${{ github.run_number }} 版
-          body: 手機直接下載 FlashNote.apk 安裝。${{ steps.sign.outputs.note }}
+          body: 手機直接下載 FlashNote.apk 安裝。正式簽章，之後可以直接覆蓋更新。裝過 build-1（測試簽章）的人要先移除一次。
           files: out/*.apk
           make_latest: true
