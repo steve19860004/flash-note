@@ -64,6 +64,8 @@ class FlashService : AccessibilityService() {
     private fun bye() { hideBall(); if (instance === this) instance = null }
 
     fun syncBall() { if (prefs(this).getBoolean(K_FLOAT, true)) showBall() else hideBall() }
+    /** 面板打開時先收起來，不要蓋住內容 */
+    fun panel(open: Boolean) { ball?.visibility = if (open) View.INVISIBLE else View.VISIBLE }
     private fun hideBall() { ball?.let { b -> runCatching { wm.removeViewImmediate(b) } }; ball = null }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -78,9 +80,11 @@ class FlashService : AccessibilityService() {
         }
         val scr = wm.currentWindowMetrics.bounds
         lp = WindowManager.LayoutParams(size, size, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT).apply {
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
             title = "一鍵閃記按鈕"
+            fitInsetsTypes = 0   // 用整個螢幕當座標，不要被狀態列往下推
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             x = if (prefs(this@FlashService).getBoolean("left", false)) 0 else scr.width() - size
             y = (scr.height() * prefs(this@FlashService).getFloat("y", .55f)).toInt()
         }
@@ -151,7 +155,7 @@ class FlashService : AccessibilityService() {
 
     private fun snap() {
         var done = false
-        fun next() { if (done) return; done = true; ball?.visibility = View.VISIBLE; show() }
+        fun next() { if (done) return; done = true; if (PanelActivity.front == 0) ball?.visibility = View.VISIBLE; show() }
         runCatching {
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(s: ScreenshotResult) {

@@ -44,6 +44,7 @@ class MainActivity : Activity() {
         val sc = ScrollView(this)
         val body = ui.col().apply { setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(40)) }
         sc.addView(body); root.addView(sc, LinearLayout.LayoutParams(-1, -1)); setContentView(root)
+        if (!ui.dark) window.insetsController?.setSystemBarsAppearance(24, 24)   // 淺色背景時，狀態列和導覽列用深色圖示
         with(ui) {
             body.addView(text("一鍵閃記", 26f, bold = true))
             body.addView(text("按一下，把畫面上的時間、地址、電話、取件碼記下來。", 14f, sub), lp(top = 2))

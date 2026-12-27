@@ -29,6 +29,7 @@ class PanelActivity : Activity() {
         const val SHOT = "tw.local.flashnote.SHOT"
         const val PASTE = "tw.local.flashnote.PASTE"
         @Volatile var shownAt = 0L
+        @Volatile var front = 0
     }
 
     private lateinit var ui: Ui
@@ -62,7 +63,8 @@ class PanelActivity : Activity() {
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); load(i) }
-    override fun onResume() { super.onResume(); shownAt = System.currentTimeMillis() }
+    override fun onResume() { super.onResume(); shownAt = System.currentTimeMillis(); front = 1; FlashService.instance?.panel(true) }
+    override fun onPause() { super.onPause(); front = 0; FlashService.instance?.panel(false) }
 
     private fun load(i: Intent) {
         text = ""; source = ""; image = null; items.clear(); title = ""; status = ""; ocrDone = false; reading = false

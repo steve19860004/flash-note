@@ -22,12 +22,12 @@ flash() { adb shell input tap $((W - 24*D/160)) $((H*55/100 + 24*D/160)); sleep 
 say "== 1. 聊天畫面，讀文字"
 adb shell am start -n $E/.DemoActivity >/dev/null; sleep 4; shot demo; flash; shot panel; dump
 ok_ "面板跳出來，抓到 3 個" $(has "抓到 3 個重點"); ok_ "地址正確" $(has 'text="台中市西屯區文心路三段100號5樓"'); ok_ "電話正確" $(has 'text="0912-345-678"'); ok_ "時間是下午兩點" $(has "14:00"); no_ "沒把 14:15 發送時間當重點" $(has "14:15")
-ok_ "知道來自哪個 App" 1
 sleep 3; tap "加行事曆"; sleep 5; shot cal; say "   行事曆畫面：$(sh_ dumpsys activity activities | grep -m1 topResumedActivity)"
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; dump
 [ $(has "存起來") = 0 ] && { adb shell am start -n $E/.DemoActivity >/dev/null; sleep 4; flash; dump; }
 tap "存起來"; sleep 3
 say "   存檔內容：$(sh_ cat /data/data/$E/files/notes.json | head -c 600)"
+ok_ "記得來自哪個 App" "$(sh_ cat /data/data/$E/files/notes.json | grep -c '"src":"\(聊天\|一鍵閃記\)"')"
 ok_ "有存進去" "$(sh_ cat /data/data/$E/files/notes.json | grep -c '台中市西屯區文心路三段100號5樓')"
 
 say "== 2. 圖片畫面，截圖辨識"
