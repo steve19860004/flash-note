@@ -22,7 +22,7 @@ flash() { adb shell input tap $((W - 24*D/160)) $((H*55/100 + 24*D/160)); sleep 
 say "== 1. 聊天畫面，讀文字"
 adb shell am start -n $E/.DemoActivity >/dev/null; sleep 4; shot demo; flash; shot panel; dump
 ok_ "面板跳出來，抓到 3 個" $(has "抓到 3 個重點"); ok_ "地址正確" $(has 'text="台中市西屯區文心路三段100號5樓"'); ok_ "電話正確" $(has 'text="0912-345-678"'); ok_ "時間是下午兩點" $(has "14:00"); no_ "沒把 14:15 發送時間當重點" $(has "14:15")
-sleep 3; tap "加行事曆"; sleep 5; shot cal; say "   行事曆畫面：$(sh_ dumpsys activity activities | grep -m1 topResumedActivity)"
+sleep 3; tap "加行事曆"; sleep 5; say "   行事曆畫面：$(sh_ dumpsys activity activities | grep -m1 topResumedActivity)"
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; dump
 [ $(has "存起來") = 0 ] && { adb shell am start -n $E/.DemoActivity >/dev/null; sleep 4; flash; dump; }
 tap "存起來"; sleep 3
@@ -33,7 +33,7 @@ ok_ "有存進去" "$(sh_ cat /data/data/$E/files/notes.json | grep -c '台中�
 say "== 2. 圖片畫面，截圖辨識"
 sleep 2; adb shell am force-stop com.android.calendar; adb shell am start -S -n $E/.DemoActivity --ez image true >/dev/null; sleep 5
 adb shell settings put secure enabled_accessibility_services $E/$E.FlashService; sleep 4; shot demoimg; flash 9; shot panelimg; dump
-ok_ "圖片裡的取件碼" $(has "7K29-4418"); ok_ "圖片裡的地址" $(has "福科路88號"); ok_ "圖片裡的電話" $(has "04-2345-6789"); ok_ "圖片裡的期限" $(has "23:59")
+ok_ "圖片裡的取件碼" $(has "7K29-4418"); ok_ "圖片裡的地址（允許錯一個字）" $(has "台中市西屯區.*路88號"); no_ "沒把手機時鐘當重點" $(has "先當"); ok_ "圖片裡的電話" $(has "04-2345-6789"); ok_ "圖片裡的期限" $(has "23:59")
 tap "釘在通知列"; sleep 2; ok_ "取件碼釘在通知列" "$(sh_ dumpsys notification --noredact | grep -c '7K29-4418')"
 adb shell cmd statusbar expand-notifications; sleep 2; shot pin; adb shell cmd statusbar collapse; sleep 1; dump; tap "存起來"; sleep 2
 

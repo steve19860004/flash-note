@@ -33,7 +33,10 @@ class PanelActivity : Activity() {
     }
 
     private lateinit var ui: Ui
+    private lateinit var head: LinearLayout
     private lateinit var body: LinearLayout
+    private lateinit var foot: LinearLayout
+    private var whole = false   // 選取、貼上、分享進來的，才顯示「整段文字」
     private var text = ""
     private var source = ""
     private var image: Bitmap? = null
@@ -49,13 +52,15 @@ class PanelActivity : Activity() {
         val back = FrameLayout(this).apply { setBackgroundColor(0x99000000.toInt()); setOnClickListener { finish() } }
         val sheet = ui.col().apply { background = ui.round(ui.page, 22); isClickable = true; setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(14)) }
         val scroll = object : ScrollView(this) {
-            // 內容多的時候最多佔八成高，留一點看得到原本的畫面
+            // 重點多的時候只有中間會捲，下面的標題和「存起來」一直看得到
             override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, MeasureSpec.makeMeasureSpec(
-                minOf(MeasureSpec.getSize(h), resources.displayMetrics.heightPixels * 8 / 10), MeasureSpec.AT_MOST))
+                minOf(MeasureSpec.getSize(h), resources.displayMetrics.heightPixels * 6 / 10), MeasureSpec.AT_MOST))
         }.apply { isVerticalScrollBarEnabled = false }
-        body = ui.col()
+        head = ui.col(); body = ui.col(); foot = ui.col()
         scroll.addView(body)
-        sheet.addView(scroll)
+        sheet.addView(head)
+        sheet.addView(scroll, LinearLayout.LayoutParams(-1, -2, 1f))
+        sheet.addView(foot)
         back.addView(sheet, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(ui.dp(8), ui.dp(24), ui.dp(8), ui.dp(8)) })
         setContentView(back)
         ui.insets(back)
@@ -68,6 +73,7 @@ class PanelActivity : Activity() {
 
     private fun load(i: Intent) {
         text = ""; source = ""; image = null; items.clear(); title = ""; status = ""; ocrDone = false; reading = false
+        whole = i.action != SHOT
         when (i.action) {
             SHOT -> { text = Shot.text; source = Shot.source; image = Shot.image; Shot.clear() }
             Intent.ACTION_PROCESS_TEXT -> { text = i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString() ?: ""; source = "選取的文字" }
@@ -107,18 +113,18 @@ class PanelActivity : Activity() {
     }
 
     private fun render(): Unit = with(ui) {
-        body.removeAllViews()
-        val head = row()
-        head.addView(text(when { reading -> "正在看圖片…"; items.isEmpty() -> "沒有抓到重點"; else -> "抓到 ${items.size} 個重點" }, 20f, bold = true), lp(0, weight = 1f))
-        head.addView(btn("關閉") { finish() }, lp(-2))
-        body.addView(head)
-        if (status.isNotEmpty()) body.addView(text(status, 13f, warn), lp(top = 4))
+        head.removeAllViews(); body.removeAllViews(); foot.removeAllViews()
+        val top = row()
+        top.addView(text(when { reading -> "正在看圖片…"; items.isEmpty() -> "沒有抓到重點"; else -> "抓到 ${items.size} 個重點" }, 20f, bold = true), lp(0, weight = 1f))
+        top.addView(btn("關閉") { finish() }, lp(-2))
+        head.addView(top)
+        if (status.isNotEmpty()) head.addView(text(status, 13f, warn), lp(top = 4))
         if (items.isEmpty() && !reading) body.addView(text("可以用下面的按鈕處理整段文字，或存起來之後再看。", 13.5f, sub), lp(top = 4))
 
         items.toList().forEach { body.addView(item(it), lp(top = 10)) }
 
         val all = this@PanelActivity.text.trim()
-        if (all.isNotEmpty() && source != "" && all.length <= 300) {
+        if (all.isNotEmpty() && whole) {
             val b = box(14)
             b.addView(text("整段文字", 12.5f, sub))
             b.addView(text(all.take(120) + if (all.length > 120) "…" else "", 13.5f), lp(top = 2))
@@ -126,16 +132,16 @@ class PanelActivity : Activity() {
             body.addView(b, lp(top = 10))
         }
 
-        body.addView(EditText(c).apply {
+        foot.addView(EditText(c).apply {
             hint = "標題，例如：王先生 冷氣不冷"; textSize = 15f; setTextColor(ink); setHintTextColor(sub); isSingleLine = true
             background = round(card, 10); setPadding(dp(14), dp(12), dp(14), dp(12)); setText(title)
             watch { title = it }
         }, lp(top = 10))
-        val foot = row()
-        if (image != null && !ocrDone && !reading) foot.addView(btn("圖片再抓一次") { ocr() }, lp(0, weight = 1f, end = 8))
-        else if (all.isNotEmpty()) foot.addView(btn("看原文") { AlertDialog.Builder(c).setTitle("原文").setMessage(all).setPositiveButton("好", null).setNeutralButton("複製") { _, _ -> Act.copy(c, all) }.show() }, lp(0, weight = 1f, end = 8))
-        foot.addView(btn("存起來", primary = true) { save() }, lp(0, weight = 1f))
-        body.addView(foot, lp(top = 10))
+        val bar = row()
+        if (image != null && !ocrDone && !reading) bar.addView(btn("圖片再抓一次") { ocr() }, lp(0, weight = 1f, end = 8))
+        else if (all.isNotEmpty()) bar.addView(btn("看原文") { AlertDialog.Builder(c).setTitle("原文").setMessage(all).setPositiveButton("好", null).setNeutralButton("複製") { _, _ -> Act.copy(c, all) }.show() }, lp(0, weight = 1f, end = 8))
+        bar.addView(btn("存起來", primary = true) { save() }, lp(0, weight = 1f))
+        foot.addView(bar, lp(top = 10))
     }
 
     private fun item(h0: Parser.Hit): View = with(ui) {

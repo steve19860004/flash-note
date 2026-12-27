@@ -160,7 +160,10 @@ class FlashService : AccessibilityService() {
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(s: ScreenshotResult) {
                     runCatching {
-                        Shot.image = Bitmap.wrapHardwareBuffer(s.hardwareBuffer, s.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+                        val full = Bitmap.wrapHardwareBuffer(s.hardwareBuffer, s.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+                        // 切掉狀態列和導覽列，不然會把手機的時鐘當成重點
+                        val bar = wm.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars())
+                        Shot.image = full?.let { Bitmap.createBitmap(it, 0, bar.top, it.width, it.height - bar.top - bar.bottom) }
                         s.hardwareBuffer.close()
                     }
                     next()

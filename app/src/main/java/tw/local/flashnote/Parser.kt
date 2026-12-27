@@ -10,7 +10,7 @@ import java.time.temporal.ChronoUnit
  * 輸入格式：一則訊息（或一個文字區塊）中間換行用 \n，不同區塊用空白行隔開。
  */
 object Parser {
-    enum class Kind(val label: String) { TIME("時間"), PLACE("地址"), PHONE("電話"), CODE("取件碼") }
+    enum class Kind(val label: String) { CODE("取件碼"), TIME("時間"), PLACE("地址"), PHONE("電話") }   // 順序＝面板上的排列
 
     /** at 只有時間才有；allDay＝只抓到日期；note＝要請使用者確認的地方 */
     data class Hit(val kind: Kind, val text: String, val at: LocalDateTime? = null, val allDay: Boolean = false, val note: String = "")
@@ -184,7 +184,7 @@ object Parser {
                 "中午" -> if (h < 10) h += 12
                 "凌晨", "清晨" -> if (h == 12) h = 0
                 "早上", "上午" -> {}
-                else -> if (h in 1..6) { h += 12; notes += "沒寫上午下午，先當下午" }
+                else -> if (h in 1..6 && !g[3].startsWith("0") && !g[2].startsWith("0")) { h += 12; notes += "沒寫上午下午，先當下午" }
             }
             if (h == 24) { h = 0; plus = 1 }
             if (end) notes += "原文是一段時間，先用開始的時間"
