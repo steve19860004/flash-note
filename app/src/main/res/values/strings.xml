@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">一鍵閃記</string>
+    <string name="a11y_desc">只有你按下「閃」按鈕的時候，才會讀一次目前畫面的文字，抓出時間、地址、電話和取件碼。平常不讀畫面，資料只留在這支手機，App 沒有網路權限。</string>
+</resources>
